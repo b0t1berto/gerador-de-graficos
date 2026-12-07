@@ -79,6 +79,16 @@ def interpretar(texto):
     return expr
 
 
+def variaveis(expr):
+    """Retorna uma tupla com as variáveis da expressão (x, y)."""
+    if not isinstance(expr, sp.Basic):
+        raise ValueError("A função precisa conter variáveis.")
+    simbolos = expr.free_symbols
+    if len(simbolos) > 2:
+        raise ValueError("Mais de 2 variáveis.")
+    return tuple(sorted(simbolos, key=lambda s: s.name))
+
+
 def interpretar_grafico(expressao, limites_texto=""):
     """Interpreta a expressão e valida os limites físicos do gráfico.
 

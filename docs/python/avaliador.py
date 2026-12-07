@@ -1,5 +1,7 @@
 import numpy as np
 import sympy as sp
+import calculo
+from malha import gerar_malha
 
 
 def avaliar(expr, valores):
@@ -18,15 +20,7 @@ def avaliar(expr, valores):
     return np.where(validos, z.real, np.nan)
 
 
-def gerar_malha(limites, pontos=400):
-    """Gera as grades X e Y dentro dos limites físicos (xmin, xmax, ymin, ymax)."""
-    xmin, xmax, ymin, ymax = limites
-    x = np.linspace(xmin, xmax, pontos)
-    y = np.linspace(ymin, ymax, pontos)
-    return np.meshgrid(x, y)
-
-
-def avaliar_em_malha(expr, limites, pontos=400):
+def avaliar_em_malha(expr, limites, pontos):
     """Avalia expr na malha definida pelos limites físicos do gráfico.
 
     Retorna (X, Y, Z), prontos para plotagem (curva de 1 variável ou
