@@ -1,8 +1,14 @@
 import re
+import math
+from collections import namedtuple
 
 padrao = re.compile(r'^[a-zA-Z0-9²³⁴⁵⁶⁷⁸⁹⁰+\-*/^.()\[\]{} ]+$')
 operadores = set("+-*/^")
 permitidos = {"**", "//"}
+
+Limites = namedtuple("Limites", ["xmin", "xmax", "ymin", "ymax"])
+LIMITE_PADRAO = Limites(-10.0, 10.0, -10.0, 10.0)
+LIMITE_ABS_MAX = 1_000_000.0
 
 
 def validar(funcao):
@@ -36,3 +42,40 @@ def validar(funcao):
         return (False, "Expressão mal formada.", None)
 
     return (True, None, funcao)
+
+
+def validar_limites(texto):
+    """Valida os limites físicos (janela) do gráfico na tela.
+
+    O texto deve trazer 4 números reais separados por vírgula:
+    xmin, xmax, ymin, ymax. Texto vazio usa os limites padrão.
+
+    Retorna (ok, erro, Limites).
+    """
+    if texto is None or not texto.strip():
+        return (True, None, LIMITE_PADRAO)
+
+    partes = [parte.strip() for parte in texto.split(",")]
+    if len(partes) != 4:
+        return (
+            False,
+            "Informe 4 limites separados por vírgula: xmin, xmax, ymin, ymax.",
+            None,
+        )
+
+    try:
+        xmin, xmax, ymin, ymax = (float(parte) for parte in partes)
+    except ValueError:
+        return (False, "Os limites devem ser números reais.", None)
+
+    valores = (xmin, xmax, ymin, ymax)
+    for valor in valores:
+        if not math.isfinite(valor) or abs(valor) > LIMITE_ABS_MAX:
+            return (False, "Limite fora do intervalo permitido.", None)
+
+    if not xmin < xmax:
+        return (False, "xmin deve ser menor que xmax.", None)
+    if not ymin < ymax:
+        return (False, "ymin deve ser menor que ymax.", None)
+
+    return (True, None, Limites(xmin, xmax, ymin, ymax))

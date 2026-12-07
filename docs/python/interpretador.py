@@ -2,7 +2,7 @@ import ast
 import operator
 import re
 import sympy as sp
-from entrada import validar
+from entrada import validar, validar_limites
 
 x, y = sp.symbols("x y", real=True)
 NOMES = {"x": x, "y": y, "pi": sp.pi, "e": sp.E}
@@ -77,3 +77,16 @@ def interpretar(texto):
         raise ValueError("Mais de 2 variáveis.")
 
     return expr
+
+
+def interpretar_grafico(expressao, limites_texto=""):
+    """Interpreta a expressão e valida os limites físicos do gráfico.
+
+    Retorna (expressao_simbolica, Limites). Levanta ValueError quando a
+    expressão ou os limites são inválidos.
+    """
+    expr = interpretar(expressao)
+    ok, erro, limites = validar_limites(limites_texto)
+    if not ok:
+        raise ValueError(erro)
+    return expr, limites

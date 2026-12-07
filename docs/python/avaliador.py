@@ -16,3 +16,22 @@ def avaliar(expr, valores):
     z = np.broadcast_to(z, formato)
     validos = np.isfinite(z) & (np.abs(z.imag) < 1e-9)
     return np.where(validos, z.real, np.nan)
+
+
+def gerar_malha(limites, pontos=400):
+    """Gera as grades X e Y dentro dos limites físicos (xmin, xmax, ymin, ymax)."""
+    xmin, xmax, ymin, ymax = limites
+    x = np.linspace(xmin, xmax, pontos)
+    y = np.linspace(ymin, ymax, pontos)
+    return np.meshgrid(x, y)
+
+
+def avaliar_em_malha(expr, limites, pontos=400):
+    """Avalia expr na malha definida pelos limites físicos do gráfico.
+
+    Retorna (X, Y, Z), prontos para plotagem (curva de 1 variável ou
+    superfície de 2 variáveis, conforme o número de símbolos livres).
+    """
+    X, Y = gerar_malha(limites, pontos)
+    Z = avaliar(expr, [X, Y])
+    return X, Y, Z
