@@ -1,6 +1,6 @@
 import unittest
 
-from docs.python.entrada import validar_limites, Limites, LIMITE_PADRAO
+from docs.python.validador import validar_limites, Limites, LIMITE_PADRAO
 
 
 class TestLimites(unittest.TestCase):

@@ -1,6 +1,6 @@
 import unittest
 
-from docs.python.entrada import validar
+from docs.python.validador import validar
 
 
 class TestValidador(unittest.TestCase):

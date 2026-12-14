@@ -2,7 +2,7 @@ import ast
 import operator
 import re
 import sympy as sp
-from entrada import validar, validar_limites
+from .validador import validar, validar_limites
 
 x, y = sp.symbols("x y", real=True)
 NOMES = {"x": x, "y": y, "pi": sp.pi, "e": sp.E}

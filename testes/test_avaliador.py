@@ -4,7 +4,7 @@ import numpy as np
 import sympy as sp
 
 from docs.python.avaliador import gerar_malha, avaliar_em_malha
-from docs.python.entrada import Limites
+from docs.python.validador import Limites
 from docs.python.interpretador import interpretar
 
 

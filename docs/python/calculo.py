@@ -1,8 +1,8 @@
 import numpy as np
 import sympy as sp
-from interpretador import interpretar_grafico, variaveis
-from avaliador import avaliar_em_malha
-from malha import gerar_malha
+from .interpretador import interpretar_grafico, variaveis
+from .avaliador import avaliar_em_malha
+from .malha import gerar_malha
 
 xmin = -10
 xmax = 10
@@ -31,7 +31,10 @@ def calcular_grafico_2D(expressao, limites=(xmin, xmax), pontos=pontos):
     if len(variaveis(interpretar_grafico(expressao)[0])) > 1:
         raise ValueError("A expressão deve conter apenas uma variável para gráficos 2D.")
     
-    expr, limites = interpretar_grafico(expressao, limites)
+    x_min, x_max = limites
+    limites_texto = f"{x_min}, {x_max}, {ymin}, {ymax}"
+
+    expr, limites = interpretar_grafico(expressao, limites_texto)
     X, Y = gerar_malha(limites, pontos)
     Z = avaliar_em_malha(expr, limites, pontos)[2]
     return X[0], Z[0]

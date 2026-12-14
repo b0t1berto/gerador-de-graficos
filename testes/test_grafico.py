@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 import sympy as sp
 
-from docs.python.entrada import Limites
+from docs.python.validador import Limites
 from docs.python.interpretador import interpretar, interpretar_grafico
 from docs.python.avaliador import avaliar_em_malha
 
