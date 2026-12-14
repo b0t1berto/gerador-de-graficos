@@ -1,66 +1,60 @@
 import numpy as np
-import sympy as sp
-from .interpretador import interpretar_grafico, variaveis
-from .avaliador import avaliar_em_malha
-from .malha import gerar_malha
 
-xmin = -10
-xmax = 10
-ymin = -10
-ymax = 10
-pontos = 400
+from avaliador import avaliar_em_malha
+from malha import completar_limites
+
+LIMITE_VALOR = 1e6
+FRACAO_AVISO_NAN = 0.9
 
 
-def calcular_grafico_2D(expressao, limites=(xmin, xmax), pontos=pontos):
-    """Calcula os valores de Y para a expressão dada, dentro dos limites e pontos especificados.
+def limitar_valores(z, limite=LIMITE_VALOR):
+    """Devolve uma cópia de z com NaN onde |z| > limite."""
+    copia = np.array(z, dtype=float)
+    with np.errstate(all="ignore"):
+        copia[np.abs(copia) > limite] = np.nan
+    return copia
 
-    Retorna (X, Y), prontos para plotagem (curva de 1 variável).
+
+def verificar_resultado(z):
+    """Confere se sobraram pontos válidos em z.
+
+    Levanta ValueError se nenhum ponto for válido.
+    Retorna uma lista de avisos (vazia se estiver tudo certo).
     """
-    if not isinstance(limites, (list, tuple)) or len(limites) != 2:
-        raise ValueError("Limites devem ser uma tupla ou lista com 2 elementos.")
-    if limites[0] >= limites[1]:
-        raise ValueError("O limite inferior deve ser menor que o limite superior.")
-    if pontos <= 0:
-        raise ValueError("O número de pontos deve ser positivo.")
-    if pontos > 1000:
-        raise ValueError("O número de pontos não pode ser maior que 1000.")
-    if not isinstance(expressao, str):
-        raise ValueError("A expressão deve ser uma string.")
-    if not expressao.strip():
-        raise ValueError("A expressão não pode ser vazia.")
-    if len(variaveis(interpretar_grafico(expressao)[0])) > 1:
-        raise ValueError("A expressão deve conter apenas uma variável para gráficos 2D.")
-    
-    x_min, x_max = limites
-    limites_texto = f"{x_min}, {x_max}, {ymin}, {ymax}"
+    z = np.asarray(z, dtype=float)
+    validos = int(np.count_nonzero(~np.isnan(z)))
 
-    expr, limites = interpretar_grafico(expressao, limites_texto)
-    X, Y = gerar_malha(limites, pontos)
-    Z = avaliar_em_malha(expr, limites, pontos)[2]
-    return X[0], Z[0]
+    if validos == 0:
+        raise ValueError("A função não tem valores reais nesse intervalo.")
+
+    avisos = []
+    if validos == 1:
+        avisos.append("Quase nenhum ponto válido: o gráfico pode ficar vazio.")
+    elif (z.size - validos) / z.size > FRACAO_AVISO_NAN:
+        avisos.append("A maior parte do intervalo não tem valores reais.")
+    return avisos
 
 
-def calcular_grafico_3D(expressao, limites=(xmin, xmax, ymin, ymax), pontos=pontos):
-    """Calcula os valores de Z para a expressão dada, dentro dos limites e pontos especificados.
+def calcular(expr, limites=None, pontos=None):
+    """Calcula os pontos do gráfico de expr.
 
-    Retorna (X, Y, Z), prontos para plotagem (curva de 1 variável ou
-    superfície de 2 variáveis, conforme o número de símbolos livres).
+    `limites` = (xmin, xmax, ymin, ymax); cada valor pode ser None (usa o padrão).
+    Retorna um dicionário sempre com as mesmas chaves:
+      "dimensao": 2 ou 3
+      "x": sequência (2D) ou grade (3D)
+      "y": None (2D) ou grade (3D)
+      "z": array com NaN nos pontos inválidos
+      "avisos": lista de textos
+    Levanta ValueError com mensagem clara se algo estiver errado.
     """
-    if not isinstance(limites, (list, tuple)) or len(limites) != 4:
-        raise ValueError("Limites devem ser uma tupla ou lista com 4 elementos.")
-    if limites[0] >= limites[1] or limites[2] >= limites[3]:
-        raise ValueError("Os limites inferiores devem ser menores que os limites superiores.")
-    if pontos <= 0:
-        raise ValueError("O número de pontos deve ser positivo.")
-    if pontos > 1000:
-        raise ValueError("O número de pontos não pode ser maior que 1000.")
-    if not isinstance(expressao, str):
-        raise ValueError("A expressão deve ser uma string.")
-    if not expressao.strip():
-        raise ValueError("A expressão não pode ser vazia.")
-    if len(variaveis(interpretar_grafico(expressao)[0])) != 2:
-        raise ValueError("A expressão deve conter exatamente duas variáveis para gráficos 3D.")
-    
-    expr, limites = interpretar_grafico(expressao, limites)
+    limites = completar_limites(limites)
     X, Y, Z = avaliar_em_malha(expr, limites, pontos)
-    return X, Y, Z
+    Z = limitar_valores(Z)
+    avisos = verificar_resultado(Z)
+
+    dimensao = 2 if Y is None else 3
+
+    if Z.shape != X.shape or (Y is not None and Y.shape != X.shape):
+        raise ValueError("Erro interno: X, Y e Z com formatos diferentes.")
+
+    return {"dimensao": dimensao, "x": X, "y": Y, "z": Z, "avisos": avisos}

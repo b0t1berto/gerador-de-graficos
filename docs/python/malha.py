@@ -6,6 +6,7 @@ PONTOS_PADRAO_2D = 1000
 PONTOS_PADRAO_3D = 100
 PONTOS_MAX_2D = 5000
 PONTOS_MAX_3D = 300
+LIMITES_PADRAO = (-10, 10, -10, 10)
 
 
 def _validar_limite(minimo, maximo, nome):
@@ -45,3 +46,12 @@ def gerar_malha(limites, pontos=None):
     _validar_limite(ymin, ymax, "y")
     pontos = _validar_pontos(pontos, PONTOS_PADRAO_3D, PONTOS_MAX_3D)
     return np.meshgrid(np.linspace(xmin, xmax, pontos), np.linspace(ymin, ymax, pontos))
+
+
+def completar_limites(limites):
+    if limites is None:
+        return LIMITES_PADRAO
+    if len(limites) != 4:
+        raise ValueError("Os limites precisam ser uma tupla de 4 números: (xmin, xmax, ymin, ymax).")
+    return tuple(p if v is None else v for v, p in zip(limites, LIMITES_PADRAO))
+

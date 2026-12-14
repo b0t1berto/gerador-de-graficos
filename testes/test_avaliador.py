@@ -1,7 +1,6 @@
 import unittest
 
 import numpy as np
-import sympy as sp
 
 from docs.python.avaliador import gerar_malha, avaliar_em_malha
 from docs.python.validador import Limites
@@ -23,8 +22,9 @@ class TestAvaliador(unittest.TestCase):
         expr = interpretar("x**2")
         limites = Limites(-2, 2, -10, 10)
         X, Y, Z = avaliar_em_malha(expr, limites, pontos=9)
-        self.assertEqual(Z.shape, (9, 9))
-        # x**2 em x=0 -> 0; em x=2 ou -2 -> 4
+        self.assertEqual(X.shape, (9,))
+        self.assertIsNone(Y)
+        self.assertEqual(Z.shape, (9,))
         self.assertAlmostEqual(float(np.min(Z)), 0)
         self.assertAlmostEqual(float(np.max(Z)), 4)
 
@@ -39,9 +39,8 @@ class TestAvaliador(unittest.TestCase):
         expr = interpretar("1/x")
         limites = Limites(-1, 1, -1, 1)
         X, Y, Z = avaliar_em_malha(expr, limites, pontos=5)
-        # em x=0 deve ser NaN
-        centro = Z.shape[0] // 2
-        self.assertTrue(np.isnan(Z[centro, centro]))
+        centro = len(Z) // 2
+        self.assertTrue(np.isnan(Z[centro]))
 
 
 if __name__ == "__main__":
