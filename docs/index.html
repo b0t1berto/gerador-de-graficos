@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GraphLab · Calculadora Gráfica</title>
+  <meta name="description" content="Calculadora gráfica no navegador: digite funções e veja os gráficos em um plano cartesiano interativo, em 2D e 3D.">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const s = JSON.parse(localStorage.getItem("graphlab:sessao:v1") || "null");
+      const t = s && (s.tema === "escuro" || s.tema === "claro") ? s.tema
+        : (matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro");
+      document.documentElement.dataset.tema = t;
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <div class="app" id="app">
+
+    <header class="barra" id="barra">
+      <div class="barra-esq">
+        <span class="marca"><span class="marca-icone" data-icone="chart-spline" data-tamanho="20"></span><span class="marca-nome">GraphLab</span></span>
+        <span class="barra-sep" aria-hidden="true"></span>
+        <span class="barra-titulo">Calculadora Gráfica</span>
+      </div>
+
+      <div class="segmentado" role="group" aria-label="Tipo de visualização" id="seletor-modo">
+        <button type="button" data-modo="2d" aria-pressed="true">2D</button>
+        <button type="button" data-modo="3d" aria-pressed="false">3D</button>
+      </div>
+
+      <div class="barra-dir">
+        <button type="button" class="botao-icone" id="btn-config" data-dica="Configurações" data-dica-pos="baixo-dir" aria-label="Configurações" data-icone="settings"></button>
+        <button type="button" class="botao-icone" id="btn-ajuda" data-dica="Ajuda" data-dica-pos="baixo-dir" aria-label="Ajuda" data-icone="circle-help"></button>
+        <button type="button" class="botao-icone" id="btn-tema" data-dica="Alternar tema claro/escuro" data-dica-pos="baixo-dir" aria-label="Alternar tema claro ou escuro" data-icone="moon"></button>
+        <button type="button" class="botao-icone" id="btn-foco" data-dica="Expandir área gráfica" data-dica-pos="baixo-dir" aria-label="Expandir área gráfica" data-icone="maximize"></button>
+      </div>
+    </header>
+
+    <main class="area" id="area">
+
+      <aside class="painel" id="painel" aria-label="Álgebra">
+        <div class="painel-cab">
+          <button type="button" class="painel-alca" id="btn-gaveta" aria-expanded="true" aria-controls="painel-corpo">
+            <h2>Álgebra</h2>
+            <span class="alca-seta" data-icone="chevron-down" data-tamanho="16"></span>
+          </button>
+          <div class="painel-cab-acoes">
+            <button type="button" class="botao-icone" id="btn-nova" data-dica="Nova expressão" aria-label="Nova expressão" data-icone="plus"></button>
+            <button type="button" class="botao-icone ocultar-movel" id="btn-recolher" data-dica="Recolher painel" aria-label="Recolher painel" data-icone="panel-left-close"></button>
+          </div>
+        </div>
+
+        <div class="painel-corpo" id="painel-corpo">
+          <form class="entrada" id="form-entrada" novalidate autocomplete="off">
+            <div class="campo" id="campo">
+              <input type="text" id="entrada" class="campo-texto" placeholder="Digite uma função, por exemplo: f(x) = x²"
+                     spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="done"
+                     aria-label="Expressão matemática" aria-describedby="entrada-msg" inputmode="text">
+              <button type="submit" class="campo-botao" id="btn-adicionar" data-dica="Adicionar (Enter)" aria-label="Adicionar expressão" data-icone="corner-down-left"></button>
+            </div>
+            <div class="entrada-msg" id="entrada-msg" role="status" aria-live="polite">
+              <span class="previa" id="previa" hidden></span>
+              <span class="erro" id="entrada-erro" hidden></span>
+            </div>
+          </form>
+
+          <ol class="lista" id="lista" aria-label="Expressões"></ol>
+
+          <div class="vazio" id="vazio">
+            <p>Nenhuma expressão ainda.</p>
+            <p class="vazio-dica">Digite acima ou escolha um exemplo abaixo.</p>
+          </div>
+
+          <section class="rodape" aria-label="Exemplos e histórico">
+            <div class="rodape-abas" role="tablist">
+              <button type="button" role="tab" id="aba-exemplos" aria-selected="true" aria-controls="chips">Exemplos</button>
+              <button type="button" role="tab" id="aba-historico" aria-selected="false" aria-controls="chips">Histórico</button>
+              <span class="rodape-espaco"></span>
+              <button type="button" class="botao-texto" id="btn-limpar-hist" hidden>Limpar</button>
+            </div>
+            <div class="chips" id="chips" role="tabpanel"></div>
+          </section>
+        </div>
+      </aside>
+
+      <div class="divisor" id="divisor" role="separator" aria-orientation="vertical" aria-label="Redimensionar painel" tabindex="0"></div>
+
+      <section class="grafico-area" id="grafico-area" aria-label="Área do gráfico">
+        <div class="ferramentas" id="ferramentas" role="toolbar" aria-label="Ferramentas do gráfico">
+          <button type="button" class="botao-icone" id="ft-painel" data-dica="Mostrar painel Álgebra" aria-label="Mostrar painel Álgebra" data-icone="panel-left-open" hidden></button>
+          <button type="button" class="botao-icone" id="ft-sair-foco" data-dica="Sair do modo expandido" aria-label="Sair do modo expandido" data-icone="minimize" hidden></button>
+          <span class="ft-grupo" data-grupo="zoom">
+            <button type="button" class="botao-icone" id="ft-mais" data-dica="Aproximar" aria-label="Aproximar" data-icone="zoom-in"></button>
+            <button type="button" class="botao-icone" id="ft-menos" data-dica="Afastar" aria-label="Afastar" data-icone="zoom-out"></button>
+            <button type="button" class="botao-icone" id="ft-mover" data-dica="Mover plano (desligado: zoom por seleção)" aria-label="Mover plano" aria-pressed="true" data-icone="hand"></button>
+          </span>
+          <span class="ft-sep" aria-hidden="true"></span>
+          <span class="ft-grupo">
+            <button type="button" class="botao-icone" id="ft-inicio" data-dica="Visão inicial" aria-label="Visão inicial" data-icone="house"></button>
+            <button type="button" class="botao-icone" id="ft-ajustar" data-dica="Ajustar aos gráficos" aria-label="Ajustar aos gráficos" data-icone="scan"></button>
+          </span>
+          <span class="ft-sep" aria-hidden="true"></span>
+          <span class="ft-grupo">
+            <button type="button" class="botao-icone" id="ft-grade" data-dica="Mostrar/ocultar grade" aria-label="Mostrar ou ocultar a grade" aria-pressed="true" data-icone="grid-3x3"></button>
+            <button type="button" class="botao-icone" id="ft-eixos" data-dica="Mostrar/ocultar eixos" aria-label="Mostrar ou ocultar os eixos" aria-pressed="true" data-icone="axis-3d"></button>
+            <button type="button" class="botao-icone" id="ft-proporcao" data-dica="Proporção 1:1 entre os eixos" aria-label="Manter proporção 1 para 1" aria-pressed="true" data-icone="ratio" data-grupo="proporcao"></button>
+          </span>
+          <span class="ft-sep" aria-hidden="true"></span>
+          <span class="ft-grupo">
+            <button type="button" class="botao-icone" id="ft-capturar" data-dica="Baixar imagem (PNG)" aria-label="Baixar imagem do gráfico" data-icone="camera"></button>
+            <button type="button" class="botao-icone" id="ft-tela-cheia" data-dica="Tela cheia" data-dica-pos="baixo-dir" aria-label="Tela cheia" data-icone="expand"></button>
+          </span>
+        </div>
+
+        <div class="grafico" id="grafico"></div>
+
+        <div class="status" id="status" role="status" aria-live="polite" hidden>
+          <span class="status-giro" data-icone="loader-circle" data-tamanho="14"></span>
+          <span class="status-texto" id="status-texto">Carregando…</span>
+        </div>
+
+        <div class="falha" id="falha" role="alert" hidden>
+          <p class="falha-titulo" id="falha-titulo">Não foi possível carregar</p>
+          <p class="falha-texto" id="falha-texto"></p>
+          <button type="button" class="botao" id="falha-repetir">Tentar novamente</button>
+        </div>
+
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog class="dialogo" id="dlg-config" aria-labelledby="dlg-config-titulo">
+    <form method="dialog" class="dialogo-cab">
+      <h2 id="dlg-config-titulo">Configurações</h2>
+      <button class="botao-icone" aria-label="Fechar" data-icone="x" value="fechar"></button>
+    </form>
+    <form class="dialogo-corpo" id="form-janela" novalidate>
+      <fieldset>
+        <legend>Janela de visualização</legend>
+        <div class="grade-campos">
+          <label>X mínimo<input type="text" inputmode="decimal" id="j-xmin" autocomplete="off"></label>
+          <label>X máximo<input type="text" inputmode="decimal" id="j-xmax" autocomplete="off"></label>
+          <label>Y mínimo<input type="text" inputmode="decimal" id="j-ymin" autocomplete="off"></label>
+          <label>Y máximo<input type="text" inputmode="decimal" id="j-ymax" autocomplete="off"></label>
+        </div>
+        <p class="erro" id="j-erro" hidden></p>
+        <p class="nota" id="j-nota">Com a proporção 1:1 ativa, um dos eixos pode ser ampliado para preservar o formato.</p>
+        <div class="dialogo-acoes">
+          <button type="button" class="botao" id="j-restaurar">Restaurar -10 a 10</button>
+          <button type="submit" class="botao botao-principal">Aplicar</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Curvas</legend>
+        <label class="linha-opcao">Qualidade
+          <select id="c-pontos">
+            <option value="1500">Rápida</option>
+            <option value="3000">Normal</option>
+            <option value="5000">Alta</option>
+          </select>
+        </label>
+        <label class="linha-opcao"><input type="checkbox" id="c-proporcao"> Manter proporção 1:1 entre os eixos</label>
+      </fieldset>
+    </form>
+  </dialog>
+
+  <dialog class="dialogo" id="dlg-ajuda" aria-labelledby="dlg-ajuda-titulo">
+    <form method="dialog" class="dialogo-cab">
+      <h2 id="dlg-ajuda-titulo">Ajuda</h2>
+      <button class="botao-icone" aria-label="Fechar" data-icone="x" value="fechar"></button>
+    </form>
+    <div class="dialogo-corpo ajuda">
+      <h3>Como escrever funções</h3>
+      <p>Digite só a expressão (<code>x^2</code>) ou dê um nome (<code>f(x) = x^2</code>). A multiplicação pode ser implícita: <code>2x + 3</code>, <code>(x+1)(x-2)</code>.</p>
+      <table>
+        <tbody>
+          <tr><th>Potência</th><td><code>x^2</code> ou <code>x²</code></td></tr>
+          <tr><th>Trigonométricas</th><td><code>sin(x)</code> (ou <code>sen</code>), <code>cos(x)</code>, <code>tan(x)</code> (ou <code>tg</code>)</td></tr>
+          <tr><th>Raiz e módulo</th><td><code>sqrt(x)</code> (ou <code>raiz</code>), <code>abs(x)</code></td></tr>
+          <tr><th>Exponencial e log</th><td><code>exp(x)</code>, <code>e^x</code>, <code>ln(x)</code></td></tr>
+          <tr><th>Constantes</th><td><code>pi</code>, <code>e</code></td></tr>
+          <tr><th>Duas variáveis</th><td><code>x^2 + y^2</code> — veja em 3D como z = f(x, y)</td></tr>
+        </tbody>
+      </table>
+      <h3>Atalhos</h3>
+      <table>
+        <tbody>
+          <tr><th>Enter</th><td>Adicionar a expressão</td></tr>
+          <tr><th>Esc</th><td>Fechar menus e diálogos, cancelar edição</td></tr>
+          <tr><th>Roda do mouse</th><td>Aproximar e afastar</td></tr>
+          <tr><th>Arrastar</th><td>Mover o plano (ou girar, no 3D)</td></tr>
+          <tr><th>Duplo clique</th><td>Voltar à visão inicial</td></tr>
+          <tr><th>/</th><td>Ir para o campo de entrada</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </dialog>
+
+  <noscript><p style="padding:24px;font:16px system-ui">O GraphLab precisa de JavaScript para funcionar.</p></noscript>
+</body>
+</html>
