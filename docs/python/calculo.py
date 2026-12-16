@@ -35,7 +35,7 @@ def verificar_resultado(z):
     return avisos
 
 
-def calcular(expr, limites=None, pontos=None):
+def calcular(expr, limites=None, pontos=None, exigir_validos=True):
     """Calcula os pontos do gráfico de expr.
 
     `limites` = (xmin, xmax, ymin, ymax); cada valor pode ser None (usa o padrão).
@@ -46,11 +46,20 @@ def calcular(expr, limites=None, pontos=None):
       "z": array com NaN nos pontos inválidos
       "avisos": lista de textos
     Levanta ValueError com mensagem clara se algo estiver errado.
+
+    Com `exigir_validos=False`, uma janela sem nenhum valor real não é erro:
+    devolve apenas os NaN e um aviso (útil ao arrastar o gráfico para fora
+    do domínio da função).
     """
     limites = completar_limites(limites)
     X, Y, Z = avaliar_em_malha(expr, limites, pontos)
     Z = limitar_valores(Z)
-    avisos = verificar_resultado(Z)
+    try:
+        avisos = verificar_resultado(Z)
+    except ValueError as erro:
+        if exigir_validos:
+            raise
+        avisos = [str(erro)]
 
     dimensao = 2 if Y is None else 3
 

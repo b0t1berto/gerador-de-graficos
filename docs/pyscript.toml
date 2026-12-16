@@ -1,0 +1,21 @@
+# Manifesto do ambiente Python do GraphLab.
+#
+# Segue o formato de configuração do PyScript, mas é lido diretamente por
+# js/worker.js, que executa o Pyodide em um Web Worker. Assim a aplicação
+# funciona em hospedagem estática (GitHub Pages) sem cabeçalhos COOP/COEP.
+
+# Versão do Pyodide (Python 3.13, NumPy 2.2, SymPy 1.13).
+interpreter = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.mjs"
+
+# Pacotes do Pyodide carregados antes dos módulos do projeto (mpmath vem junto).
+packages = ["numpy", "sympy"]
+
+# Arquivos copiados para o sistema de arquivos do Pyodide: "origem" = "destino".
+[files]
+"python/malha.py" = "./malha.py"
+"python/validador.py" = "./validador.py"
+"python/interpretador.py" = "./interpretador.py"
+"python/avaliador.py" = "./avaliador.py"
+"python/calculo.py" = "./calculo.py"
+"python/curvas.py" = "./curvas.py"
+"python/ponte.py" = "./ponte.py"

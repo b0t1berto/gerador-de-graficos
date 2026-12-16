@@ -2,7 +2,10 @@ import ast
 import operator
 import re
 import sympy as sp
-from .validador import validar, validar_limites
+try:
+    from .validador import validar, validar_limites
+except ImportError:
+    from validador import validar, validar_limites
 
 x, y = sp.symbols("x y", real=True)
 NOMES = {"x": x, "y": y, "pi": sp.pi, "e": sp.E}
@@ -53,7 +56,12 @@ def converter(no):
     raise ValueError("A expressão contém algo não permitido.")
 
 
-def interpretar(texto):
+def interpretar(texto, permitir_constante=False):
+    """Converte o texto em uma expressão SymPy, sem usar eval/exec.
+
+    Com `permitir_constante=True`, expressões sem variável (como "5") são
+    aceitas e representam uma função constante.
+    """
     ok, erro, funcao = validar(texto)
     if not ok:
         raise ValueError(erro)
@@ -71,7 +79,7 @@ def interpretar(texto):
         raise ValueError("A função resulta em números imaginários.")
 
     quantidade = len(expr.free_symbols)
-    if quantidade == 0:
+    if quantidade == 0 and not permitir_constante:
         raise ValueError("A função precisa de pelo menos 1 variável.")
     if quantidade > 2:
         raise ValueError("Mais de 2 variáveis.")
