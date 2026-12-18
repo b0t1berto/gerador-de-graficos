@@ -32,26 +32,6 @@ python3 -m http.server 8000      # abra http://localhost:8000
 Web Worker e dos módulos). Na primeira abertura o navegador baixa o Pyodide, NumPy e SymPy
 (alguns segundos; depois ficam em cache).
 
-## Publicação (GitHub Pages)
-
-O site publicado em https://b0t1berto.github.io/gerador-de-graficos/ serve a pasta `docs/` do
-repositório `gerador-de-graficos`. Para atualizar, basta enviar as alterações à branch principal:
-
-```bash
-git add .
-git commit -m "Descreva a alteração"
-git push
-```
-
-Em 1 a 2 minutos a nova versão está no ar. Se ainda aparecer a versão antiga, force o recarregamento
-(Ctrl+Shift+R).
-
-Configuração, caso precise refazer: em **Settings → Pages**, *Source*: **Deploy from a branch**,
-*Branch*: `main` e pasta **/docs**.
-
-Todos os caminhos da aplicação são relativos, então ela funciona no subcaminho
-`/gerador-de-graficos/` sem nenhum ajuste.
-
 ## Arquitetura
 
 ```
